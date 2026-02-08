@@ -1,3 +1,5 @@
+import heapq
+
 # Domain Definition 
 
 def is_applicable(state, action):
@@ -98,6 +100,25 @@ def get_applicable_actions(state, actions):
     """
     return [a for a in actions if is_applicable(state, a)]
 
+def goal_count_heuristic(state, goal):
+    """
+    Estimate distance to goal by counting unsatisfied goal facts.
+    
+    Args:
+        state: Current state (set of fluents)
+        goal: Goal condition (set of fluents)
+    
+    Returns:
+        int: Number of goal facts NOT in the current state
+    
+    Example:
+        state = {"On(A,B)", "OnTable(B)"}
+        goal = {"On(A,B)", "On(B,C)", "OnTable(C)"}
+        # On(A,B) is satisfied, but On(B,C) and OnTable(C) are not
+        # Heuristic value = 2
+    """
+    return len(goal - state)
+
 # ============================================================
 # STEP 3: Implement the forward search algorithm
 # ============================================================
@@ -166,6 +187,95 @@ def forward_search(initial_state, goal, actions):
 
     return None, explored  # No plan found
 
+def heuristic_search(initial_state, goal, actions):
+    """
+    Find a plan using A*-like search with goal-count heuristic.
+    
+    Args:
+        initial_state: Starting state (set of fluents)
+        goal: Goal condition (set of fluents)
+        actions: List of all possible action dictionaries
+    
+    Returns:
+        tuple: (plan, explored_count)
+    
+    Algorithm:
+        1. Initialize priority queue with (f, counter, g, state, plan)
+           where f = g + h, g = 0, h = heuristic(initial_state)
+        2. Initialize visited set
+        3. While queue not empty:
+           a. Pop state with lowest f value
+           b. Skip if already visited (we might add duplicates)
+           c. Mark as visited, increment explored
+           d. If goal satisfied: return plan
+           e. For each applicable action:
+              - Compute successor state
+              - If not visited: compute f = g+1 + h(successor), add to queue
+        4. Return None if no plan found
+    
+    Note: We use a counter as tie-breaker since sets aren't comparable.
+    """
+    explored = 0
+    counter = 0  # Tie-breaker for priority queue
+    
+    h_initial = goal_count_heuristic(initial_state, goal)
+    
+    # Priority queue: (f_score, counter, g_score, state, plan)
+    # counter is used to break ties (avoids comparing states directly)
+    # NOTE: for the ignorant (me) heapq does a L-to-R comparison on the tuples here to determine ordering, 
+    # this will result in the top-most item (returned by heappop(), e.g) being the maximum value of 
+    # our heuristic, w/ aforementioned counter swinging into action to drive the lowest value when 
+    # f-value is identical
+    pq = []
+
+    # NOTE: F = heuristic + path_cost, but the latter is 0 to start so we simply init f == h_initial 
+    heapq.heappush(pq, (h_initial, counter, 0, initial_state, []))  
+    counter += 1
+    
+    # Visited set for states we've fully processed
+    visited = set()
+
+    # While priority queue not empty:
+    #   1. Pop (f, _, g, state, plan) = heapq.heappop(pq)
+    #   2. Convert state to frozenset for hashing
+    #   3. Skip if already in visited (continue to next iteration)
+    #   4. Add to visited, increment explored
+    #   5. If goal_satisfied(state, goal), return (plan, explored)
+    #   6. For each action in get_applicable_actions(state, actions):
+    #      - new_state = apply_action(state, action)
+    #      - If frozenset(new_state) not in visited:
+    #        - h = goal_count_heuristic(new_state, goal)
+    #        - new_f = (g + 1) + h
+    #        - heapq.heappush(pq, (new_f, counter, g+1, new_state, plan + [action['name']]))
+    #        - counter += 1
+    
+    while len(pq) > 0: 
+        
+        # The total cost for the states in the queue is used by the heap to sort internally, the 
+        # memorialized f-value has no further utility. Same for the counter value. 
+        (_, _, g, state, plan) = heapq.heappop(pq)
+        
+        state = frozenset(state)
+        if state in visited: 
+            continue 
+        
+        visited.add(state)
+        explored += 1
+
+        if goal_satisfied(state, goal): 
+            return (plan, explored)
+        
+        applicable_actions = get_applicable_actions(state, actions)
+        for action in applicable_actions: 
+            reachable_state = apply_action(state, action) 
+            if not frozenset(reachable_state) in visited: 
+                h = goal_count_heuristic(reachable_state, goal)
+                f = (g + 1) + h 
+                heapq.heappush(pq, (f, counter, g+1, reachable_state, plan + [action['name']]))
+                counter +=1 
+    
+    return None, explored  # No plan found
+
 # Main 
 def main(): 
     state = {"Holding(A)", "Clear(B)", "OnTable(B)"}
@@ -185,7 +295,11 @@ def main():
     ]
     goal = {"On(B,C)"}
 
-    forward_search(state, goal, actions)
+    plan, explored = forward_search(state, goal, actions)
+    print(f"Forward search explored {explored} states, optimal plan: ", plan)
+
+    plan, explored = heuristic_search(state, goal, actions)
+    print(f"Heuristic search explored {explored} states, optimal plan: ", plan)
 
 if __name__ == "__main__":
     main()
