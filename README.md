@@ -1,4 +1,4 @@
-# AIPI-590, Intelligent Agents - Assignment 1
+# Intelligent Agents - Classical Planning
 
 ## Part 1 - Planning Scenario
 
