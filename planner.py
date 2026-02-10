@@ -4,81 +4,81 @@ import heapq
 actions = [
     {
         'name': 'Prep LaunchVehicle(Spacecraft)',
-        'preconditions': {"On(Earth, LaunchVehicle)", "On(Earth, Spacecraft)", "Empty(LaunchVehicle)"},
-        'add_list': {"On(LaunchVehicle, Spacecraft)"},
-        'delete_list': {"On(Earth, Spacecraft)", "Empty(LaunchVehicle)"}
+        'preconditions': {"On(Earth,LaunchVehicle)", "On(Earth,Spacecraft)", "Empty(LaunchVehicle)"},
+        'add_list': {"On(LaunchVehicle,Spacecraft)"},
+        'delete_list': {"On(Earth,Spacecraft)", "Empty(LaunchVehicle)"}
     },
     {
         'name': 'Prep LaunchVehicle(Lander)',
-        'preconditions': {"On(Earth, LaunchVehicle)", "On(Earth, Lander)","Empty(LaunchVehicle)"},
-        'add_list': {"On(LaunchVehicle, Lander)"},
-        'delete_list': {"On(Earth, Lander)","Empty(LaunchVehicle)"}
+        'preconditions': {"On(Earth,LaunchVehicle)", "On(Earth,Lander)","Empty(LaunchVehicle)"},
+        'add_list': {"On(LaunchVehicle,Lander)"},
+        'delete_list': {"On(Earth,Lander)","Empty(LaunchVehicle)"}
     },
         {
         'name': 'Prep LaunchVehicle(FuelCell)',
-        'preconditions': {"On(Earth, LaunchVehicle)", "On(Earth, FuelCell)", "Empty(LaunchVehicle)"},
+        'preconditions': {"On(Earth,LaunchVehicle)", "On(Earth,FuelCell)", "Empty(LaunchVehicle)"},
         'add_list': {"On(LaunchVehicle, FuelCell)"},
-        'delete_list': {"On(Earth, FuelCell)", "Empty(LaunchVehicle)"}
+        'delete_list': {"On(Earth,FuelCell)", "Empty(LaunchVehicle)"}
     },
         {
         'name': 'Embark SpaceCraft(Crew)',
-        'preconditions': {"On(LaunchVehicle, Spacecraft)", "On(Earth, Crew)"},
-        'add_list': {"On(Spacecraft, Crew)"},
-        'delete_list': {"On(Earth, Crew)"}
+        'preconditions': {"On(LaunchVehicle,Spacecraft)", "On(Earth,Crew)"},
+        'add_list': {"On(Spacecraft,Crew)"},
+        'delete_list': {"On(Earth,Crew)"}
     },
     {
         'name': 'Orbital Launch',
-        'preconditions': {"On(Earth, LaunchVehicle)"},
-        'add_list': {"Orbit(Earth, LaunchVehicle)"},
-        'delete_list': {"On(Earth, LaunchVehicle)"}
+        'preconditions': {"On(Earth,LaunchVehicle)"},
+        'add_list': {"Orbit(Earth,LaunchVehicle)"},
+        'delete_list': {"On(Earth,LaunchVehicle)"}
     },
     {
         'name': 'Recover LaunchVehcle',
-        'preconditions': {"Orbit(Earth, LaunchVehicle)"},
-        'add_list': {"On(Earth, LaunchVehicle) "},
-        'delete_list': {"Orbit(Earth, LaunchVehicle)"}
+        'preconditions': {"Orbit(Earth,LaunchVehicle)"},
+        'add_list': {"On(Earth,LaunchVehicle) "},
+        'delete_list': {"Orbit(Earth,LaunchVehicle)"}
     },
     {
         'name': 'Dock Spacecraft',
-        'preconditions': {"Orbit(Earth, LaunchVehicle)", "On(LaunchVehicle, Spacecraft)"},
-        'add_list': {"Orbit(Earth, Spacecraft)", "Empty(LaunchVehicle)"},
-        'delete_list': {"On(LaunchVehicle, Spacecraft)"}
+        'preconditions': {"Orbit(Earth,LaunchVehicle)", "On(LaunchVehicle,Spacecraft)"},
+        'add_list': {"Orbit(Earth,Spacecraft)", "Empty(LaunchVehicle)"},
+        'delete_list': {"On(LaunchVehicle,Spacecraft)"}
     },
     {
         'name': 'Transload Lander',
-        'preconditions': {"Orbit(Earth, LaunchVehicle)", "On(LaunchVehicle, Lander)"},
+        'preconditions': {"Orbit(Earth,LaunchVehicle)", "On(LaunchVehicle, Lander)"},
         'add_list': {"Orbit(Earth, Lander)", "Empty(LaunchVehicle)"},
-        'delete_list': {"On(LaunchVehicle, Lander)"}
+        'delete_list': {"On(LaunchVehicle,Lander)"}
     },
     {
         'name': 'Transload Fuel Cell',
-        'preconditions': {"Orbit(Earth, LaunchVehicle)", "On(LaunchVehicle, FuelCell)"},
-        'add_list': {"Orbit(Earth, FuelCell)", "Empty(LaunchVehicle)"},
-        'delete_list': {"On(LaunchVehicle, FuelCell)"}
+        'preconditions': {"Orbit(Earth,LaunchVehicle)", "On(LaunchVehicle,FuelCell)"},
+        'add_list': {"Orbit(Earth,FuelCell)", "Empty(LaunchVehicle)"},
+        'delete_list': {"On(LaunchVehicle,FuelCell)"}
     },
     {
         'name': 'Prep Spacecraft (Lander)',
-        'preconditions': {"Orbit(Earth, Spacecraft)", "Orbit(Earth, Lander)"},
-        'add_list': {"On(Spacecraft, Lander)"},
-        'delete_list': {"Orbit(Earth, Lander)"}
+        'preconditions': {"Orbit(Earth,Spacecraft)", "Orbit(Earth,Lander)"},
+        'add_list': {"On(Spacecraft,Lander)"},
+        'delete_list': {"Orbit(Earth,Lander)"}
     },
             {
         'name': 'Prep Spacecraft (Fuel)',
-        'preconditions': {"Orbit(Earth, Spacecraft)", "Orbit(Earth, FuelCell)"},
-        'add_list': {"On(Spacecraft, FuelCell)"},
-        'delete_list': {"Orbit(Earth, FuelCell)"}
+        'preconditions': {"Orbit(Earth,Spacecraft)", "Orbit(Earth,FuelCell)"},
+        'add_list': {"On(Spacecraft,FuelCell)"},
+        'delete_list': {"Orbit(Earth,FuelCell)"}
     },
     {
         'name': 'Translunar boost',
-        'preconditions': {"Orbit(Earth, Spacecraft)", "On(Spacecraft, FuelCell)", "On(Spacecraft, Lander)", "On(Spacecraft, Crew)"},
-        'add_list': {"Orbit(Moon, Spacecraft)"},
-        'delete_list': {"Orbit(Earth, Spacecraft)"}
+        'preconditions': {"Orbit(Earth,Spacecraft)", "On(Spacecraft,FuelCell)", "On(Spacecraft,Lander)", "On(Spacecraft,Crew)"},
+        'add_list': {"Orbit(Moon,Spacecraft)"},
+        'delete_list': {"Orbit(Earth,Spacecraft)"}
     },
     {
         'name': 'Lunar Landing',
-        'preconditions': {"Orbit(Moon, Spacecraft)", "On(Spacecraft, Lander)", "On(Spacecraft, Crew)"},
-        'add_list': {"On(Lander, Crew)", "On(Moon, Lander)"},
-        'delete_list': {"On(Spacecraft, Lander)", "On(Spacecraft, Crew)"}
+        'preconditions': {"Orbit(Moon,Spacecraft)", "On(Spacecraft, Lander)", "On(Spacecraft,Crew)"},
+        'add_list': {"On(Lander, Crew)", "On(Moon,Lander)"},
+        'delete_list': {"On(Spacecraft,Lander)", "On(Spacecraft,Crew)"}
     },
 ]
 
@@ -242,16 +242,19 @@ def forward_search(initial_state, goal, actions):
     #        - Add frozenset(new_state) to visited
     #        - Enqueue (new_state, plan + [action['name']])
     
-    while queue != []: 
+    while queue != []:         
         state, plan = queue.pop(0) 
         explored += 1
-
+        print(f"@ {state}")
+        
         if goal_satisfied(state, goal): 
             return plan, explored 
         
         applicable_actions = get_applicable_actions(state, actions)
         for action in applicable_actions: 
+            print(f"--> {action['name']}\n   == {action['preconditions']}\n    + {action['add_list']}\n    - {action['delete_list']})")
             reachable_state = apply_action(state, action)
+            
             if not frozenset(reachable_state) in visited: 
                 visited.add(frozenset(reachable_state))
                 plan.append(action['name'])
@@ -350,7 +353,7 @@ def heuristic_search(initial_state, goal, actions):
 
 # Main 
 def main(): 
-    state = {"On(Earth,LaunchVehicle)", "On(Earth,Spacecraft)", "On(Earth,Lander)", "On(Earth,Crew)", "Orbit(Earth,FuelCell)"}
+    state = {"On(Earth,LaunchVehicle)", "Empty(LaunchVehicle)", "On(Earth,Spacecraft)", "On(Earth,Lander)", "On(Earth,Crew)", "Orbit(Earth,FuelCell)"}
     goal = {"On(Moon,Lander)", "On(Lander,Crew)"}
 
     plan, explored = forward_search(state, goal, actions)
