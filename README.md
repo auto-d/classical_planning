@@ -8,14 +8,14 @@
 
 ### Description 
 
-We consider a very unscientific, high-level lunar terraforming scenario that begins with a spacecraft affixed to a launch vehicle on the Earth's surface which must reach lunar orbit and safely deposit a lander on the Moon's surface to initiate terraforming. 
+We consider a very unscientific, high-level lunar terraforming scenario that begins with a Spacecraft affixed to a launch vehicle on the Earth's surface which must reach lunar orbit and safely deposit a lander on the Moon's surface to initiate terraforming. 
 
 ### Entities 
 
 Entities that exist in the scenario are listed below: 
 - Earth : The planet 
 - Moon : A large spherical ball of dirt that orbits the Earth
-- Launch vehicle : A propulsion and guidance system integrated into a vehicle that delivers a spacecraft payload into orbit
+- Launch vehicle : A propulsion and guidance system integrated into a vehicle that delivers a Spacecraft payload into orbit
 - Spacecraft : A space-faring vehicle which is capable of docking and refueling 
 - Lander : A vehicle that descends a lunar orbit to the surface of the Moon 
 - Space station : A large orbiting habitat and resupply structure that is parked in fixed orbit around the Earth. 
@@ -51,9 +51,9 @@ Templates that map between states are defined here. Prerequisite fluents are tag
 #
     
 # Spacecraft
-= On(Earth, LaunchVehicle), On(Earth, SpaceCraft), Empty(LaunchVehicle)
-+ On(LaunchVehicle, SpaceCraft)
-- On(Earth, SpaceCraft), Empty(LaunchVehicle)
+= On(Earth, LaunchVehicle), On(Earth, Spacecraft), Empty(LaunchVehicle)
++ On(LaunchVehicle, Spacecraft)
+- On(Earth, Spacecraft), Empty(LaunchVehicle)
 
 # Lander 
 = On(Earth, LaunchVehicle), On(Earth, Lander), Empty(LaunchVehicle)
@@ -65,9 +65,9 @@ Templates that map between states are defined here. Prerequisite fluents are tag
 + On(LaunchVehicle, FuelCell)
 - On(Earth, FuelCell), Empty(LaunchVehicle)
 
-# Crew, only if the SpaceCraft has already been loaded into lander
-= On(LaunchVehicle, SpaceCraft), On(Earth, Crew)
-+ On(SpaceCraft, Crew)
+# Crew, only if the Spacecraft has already been loaded into lander
+= On(LaunchVehicle, Spacecraft), On(Earth, Crew)
++ On(Spacecraft, Crew)
 - On(Earth, Crew)
 
 #
@@ -93,9 +93,9 @@ Templates that map between states are defined here. Prerequisite fluents are tag
 #
 
 # Unload the space taxi (dock to station)
-= Orbit(Earth, LaunchVehicle), On(LaunchVehicle, SpaceCraft) 
-+ Orbit(Earth, SpaceCraft), Empty(LaunchVehicle)
-- On(LaunchVehicle, SpaceCraft)
+= Orbit(Earth, LaunchVehicle), On(LaunchVehicle, Spacecraft) 
++ Orbit(Earth, Spacecraft), Empty(LaunchVehicle)
+- On(LaunchVehicle, Spacecraft)
 
 # Unload the lander/terraformer
 = Orbit(Earth, LaunchVehicle), On(LaunchVehicle, Lander) 
@@ -107,29 +107,29 @@ Templates that map between states are defined here. Prerequisite fluents are tag
 + Orbit(Earth, FuelCell), Empty(LaunchVehicle)
 - On(LaunchVehicle, FuelCell)
 
-# Load the lander into the spacecraft 
-= Orbit(Earth, SpaceCraft), Orbit(Earth, Lander) 
-+ On(SpaceCraft, Lander)
+# Load the lander into the Spacecraft 
+= Orbit(Earth, Spacecraft), Orbit(Earth, Lander) 
++ On(Spacecraft, Lander)
 - Orbit(Earth, Lander)
 
-# Fuel the spacecraft which arrived unfueled
-= Orbit(Earth, SpaceCraft), Orbit(Earth, FuelCell) 
-+ On(SpaceCraft, FuelCell)
+# Fuel the Spacecraft which arrived unfueled
+= Orbit(Earth, Spacecraft), Orbit(Earth, FuelCell) 
++ On(Spacecraft, FuelCell)
 - Orbit(Earth, FuelCell)
 
 #
 # Translunar boost
 #
-= Orbit(Earth, SpaceCraft), On(SpaceCraft, FuelCell), On(SpaceCraft, Lander), On(SpaceCraft, Crew)
-+ Orbit(Moon, SpaceCraft)
-- Orbit(Earth, SpaceCraft) 
+= Orbit(Earth, Spacecraft), On(Spacecraft, FuelCell), On(Spacecraft, Lander), On(Spacecraft, Crew)
++ Orbit(Moon, Spacecraft)
+- Orbit(Earth, Spacecraft) 
 
 #
 # Conduct landing
 # 
-= Orbit(Moon, SpaceCraft), On(SpaceCraft, Lander), On(SpaceCraft, Crew)
+= Orbit(Moon, Spacecraft), On(Spacecraft, Lander), On(Spacecraft, Crew)
 + On(Lander, Crew), On(Moon, Lander)
-- On(SpaceCraft, Lander), On(SpaceCraft, Crew)
+- On(Spacecraft, Lander), On(Spacecraft, Crew)
 
 ```
 
@@ -139,7 +139,7 @@ In this example, we have the bulk of our mission components on Earth, with a fue
 
 - Initial state : 
     - On(Earth,LaunchVehicle)
-    - On(Earth,SpaceCraft)
+    - On(Earth,Spacecraft)
     - On(Earth,Lander)
     - On(Earth,Crew)
     - Orbit(Earth,FuelCell)

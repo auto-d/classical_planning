@@ -1,6 +1,88 @@
 import heapq
 
-# Domain Definition 
+# Domain definition : Below schemas code for states that must be matched prior to fluent modification
+actions = [
+    {
+        'name': 'Prep LaunchVehicle(Spacecraft)',
+        'preconditions': {"On(Earth, LaunchVehicle)", "On(Earth, Spacecraft)", "Empty(LaunchVehicle)"},
+        'add_list': {"On(LaunchVehicle, Spacecraft)"},
+        'delete_list': {"On(Earth, Spacecraft)", "Empty(LaunchVehicle)"}
+    },
+    {
+        'name': 'Prep LaunchVehicle(Lander)',
+        'preconditions': {"On(Earth, LaunchVehicle)", "On(Earth, Lander)","Empty(LaunchVehicle)"},
+        'add_list': {"On(LaunchVehicle, Lander)"},
+        'delete_list': {"On(Earth, Lander)","Empty(LaunchVehicle)"}
+    },
+        {
+        'name': 'Prep LaunchVehicle(FuelCell)',
+        'preconditions': {"On(Earth, LaunchVehicle)", "On(Earth, FuelCell)", "Empty(LaunchVehicle)"},
+        'add_list': {"On(LaunchVehicle, FuelCell)"},
+        'delete_list': {"On(Earth, FuelCell)", "Empty(LaunchVehicle)"}
+    },
+        {
+        'name': 'Embark SpaceCraft(Crew)',
+        'preconditions': {"On(LaunchVehicle, Spacecraft)", "On(Earth, Crew)"},
+        'add_list': {"On(Spacecraft, Crew)"},
+        'delete_list': {"On(Earth, Crew)"}
+    },
+    {
+        'name': 'Orbital Launch',
+        'preconditions': {"On(Earth, LaunchVehicle)"},
+        'add_list': {"Orbit(Earth, LaunchVehicle)"},
+        'delete_list': {"On(Earth, LaunchVehicle)"}
+    },
+    {
+        'name': 'Recover LaunchVehcle',
+        'preconditions': {"Orbit(Earth, LaunchVehicle)"},
+        'add_list': {"On(Earth, LaunchVehicle) "},
+        'delete_list': {"Orbit(Earth, LaunchVehicle)"}
+    },
+    {
+        'name': 'Dock Spacecraft',
+        'preconditions': {"Orbit(Earth, LaunchVehicle)", "On(LaunchVehicle, Spacecraft)"},
+        'add_list': {"Orbit(Earth, Spacecraft)", "Empty(LaunchVehicle)"},
+        'delete_list': {"On(LaunchVehicle, Spacecraft)"}
+    },
+    {
+        'name': 'Transload Lander',
+        'preconditions': {"Orbit(Earth, LaunchVehicle)", "On(LaunchVehicle, Lander)"},
+        'add_list': {"Orbit(Earth, Lander)", "Empty(LaunchVehicle)"},
+        'delete_list': {"On(LaunchVehicle, Lander)"}
+    },
+    {
+        'name': 'Transload Fuel Cell',
+        'preconditions': {"Orbit(Earth, LaunchVehicle)", "On(LaunchVehicle, FuelCell)"},
+        'add_list': {"Orbit(Earth, FuelCell)", "Empty(LaunchVehicle)"},
+        'delete_list': {"On(LaunchVehicle, FuelCell)"}
+    },
+    {
+        'name': 'Prep Spacecraft (Lander)',
+        'preconditions': {"Orbit(Earth, Spacecraft)", "Orbit(Earth, Lander)"},
+        'add_list': {"On(Spacecraft, Lander)"},
+        'delete_list': {"Orbit(Earth, Lander)"}
+    },
+            {
+        'name': 'Prep Spacecraft (Fuel)',
+        'preconditions': {"Orbit(Earth, Spacecraft)", "Orbit(Earth, FuelCell)"},
+        'add_list': {"On(Spacecraft, FuelCell)"},
+        'delete_list': {"Orbit(Earth, FuelCell)"}
+    },
+    {
+        'name': 'Translunar boost',
+        'preconditions': {"Orbit(Earth, Spacecraft)", "On(Spacecraft, FuelCell)", "On(Spacecraft, Lander)", "On(Spacecraft, Crew)"},
+        'add_list': {"Orbit(Moon, Spacecraft)"},
+        'delete_list': {"Orbit(Earth, Spacecraft)"}
+    },
+    {
+        'name': 'Lunar Landing',
+        'preconditions': {"Orbit(Moon, Spacecraft)", "On(Spacecraft, Lander)", "On(Spacecraft, Crew)"},
+        'add_list': {"On(Lander, Crew)", "On(Moon, Lander)"},
+        'delete_list': {"On(Spacecraft, Lander)", "On(Spacecraft, Crew)"}
+    },
+]
+
+# Planner!
 
 def is_applicable(state, action):
     """
@@ -59,12 +141,6 @@ def apply_action(state, action):
         new_state = new_state.union(action['add_list'])
         return new_state
 
-# Planner 
-
-# ============================================================
-# STEP 2: Implement the new functions for forward search
-# ============================================================
-
 def goal_satisfied(state, goal):
     """
     Check if the goal is satisfied in the current state.
@@ -119,13 +195,9 @@ def goal_count_heuristic(state, goal):
     """
     return len(goal - state)
 
-# ============================================================
-# STEP 3: Implement the forward search algorithm
-# ============================================================
-
 def forward_search(initial_state, goal, actions):
     """
-    Find a plan using BFS forward search.
+    Find a plan using BFS.
     
     Args:
         initial_state: Starting state (set of fluents)
@@ -278,22 +350,8 @@ def heuristic_search(initial_state, goal, actions):
 
 # Main 
 def main(): 
-    state = {"Holding(A)", "Clear(B)", "OnTable(B)"}
-    actions = [
-        {
-            'name': 'Stack(A,B)',
-            'preconditions': {"Holding(A)", "Clear(B)"},
-            'add_list': {"On(A,B)", "Clear(A)", "ArmEmpty"},
-            'delete_list': {"Holding(A)", "Clear(B)"}
-        },
-        {
-            'name': 'Stack(B,C)',
-            'preconditions': {"Holding(B)", "Clear(C)"},
-            'add_list': {"On(B,C)", "Clear(B)", "ArmEmpty"},
-            'delete_list': {"Holding(B)", "Clear(C)"}
-        },
-    ]
-    goal = {"On(B,C)"}
+    state = {"On(Earth,LaunchVehicle)", "On(Earth,Spacecraft)", "On(Earth,Lander)", "On(Earth,Crew)", "Orbit(Earth,FuelCell)"}
+    goal = {"On(Moon,Lander)", "On(Lander,Crew)"}
 
     plan, explored = forward_search(state, goal, actions)
     print(f"Forward search explored {explored} states, optimal plan: ", plan)
