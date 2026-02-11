@@ -1,4 +1,8 @@
+import re
+import sys 
+import time 
 import heapq
+import argparse 
 
 # Domain definition : Below schemas code for states that must be matched prior to fluent modification
 actions = [
@@ -17,7 +21,7 @@ actions = [
         {
         'name': 'Prep LaunchVehicle(FuelCell)',
         'preconditions': {"On(Earth,LaunchVehicle)", "On(Earth,FuelCell)", "Empty(LaunchVehicle)"},
-        'add_list': {"On(LaunchVehicle, FuelCell)"},
+        'add_list': {"On(LaunchVehicle,FuelCell)"},
         'delete_list': {"On(Earth,FuelCell)", "Empty(LaunchVehicle)"}
     },
         {
@@ -35,7 +39,7 @@ actions = [
     {
         'name': 'Recover LaunchVehcle',
         'preconditions': {"Orbit(Earth,LaunchVehicle)"},
-        'add_list': {"On(Earth,LaunchVehicle) "},
+        'add_list': {"On(Earth,LaunchVehicle)"},
         'delete_list': {"Orbit(Earth,LaunchVehicle)"}
     },
     {
@@ -46,8 +50,8 @@ actions = [
     },
     {
         'name': 'Transload Lander',
-        'preconditions': {"Orbit(Earth,LaunchVehicle)", "On(LaunchVehicle, Lander)"},
-        'add_list': {"Orbit(Earth, Lander)", "Empty(LaunchVehicle)"},
+        'preconditions': {"Orbit(Earth,LaunchVehicle)", "On(LaunchVehicle,Lander)"},
+        'add_list': {"Orbit(Earth,Lander)", "Empty(LaunchVehicle)"},
         'delete_list': {"On(LaunchVehicle,Lander)"}
     },
     {
@@ -62,7 +66,7 @@ actions = [
         'add_list': {"On(Spacecraft,Lander)"},
         'delete_list': {"Orbit(Earth,Lander)"}
     },
-            {
+    {
         'name': 'Prep Spacecraft (Fuel)',
         'preconditions': {"Orbit(Earth,Spacecraft)", "Orbit(Earth,FuelCell)"},
         'add_list': {"On(Spacecraft,FuelCell)"},
@@ -76,8 +80,8 @@ actions = [
     },
     {
         'name': 'Lunar Landing',
-        'preconditions': {"Orbit(Moon,Spacecraft)", "On(Spacecraft, Lander)", "On(Spacecraft,Crew)"},
-        'add_list': {"On(Lander, Crew)", "On(Moon,Lander)"},
+        'preconditions': {"Orbit(Moon,Spacecraft)", "On(Spacecraft,Lander)", "On(Spacecraft,Crew)"},
+        'add_list': {"On(Lander,Crew)", "On(Moon,Lander)"},
         'delete_list': {"On(Spacecraft,Lander)", "On(Spacecraft,Crew)"}
     },
 ]
@@ -99,16 +103,6 @@ def is_applicable(state, action):
     
     Returns:
         bool: True if ALL preconditions are in the state, False otherwise
-    
-    Example:
-        state = {"Holding(A)", "Clear(B)", "OnTable(B)"}
-        action = {
-            'name': 'Stack(A,B)',
-            'preconditions': {"Holding(A)", "Clear(B)"},
-            'add_list': {"On(A,B)", "Clear(A)", "ArmEmpty"},
-            'delete_list': {"Holding(A)", "Clear(B)"}
-        }
-        is_applicable(state, action)  # Should return True
     """
     return action['preconditions'].issubset(state)
 
@@ -126,13 +120,6 @@ def apply_action(state, action):
     
     The STRIPS assumption:
         new_state = (state - delete_list) ∪ add_list
-    
-    Example:
-        state = {"Holding(A)", "Clear(B)", "OnTable(B)"}
-        # After Stack(A,B):
-        # Remove: Holding(A), Clear(B)
-        # Add: On(A,B), Clear(A), ArmEmpty
-        # Result: {"OnTable(B)", "On(A,B)", "Clear(A)", "ArmEmpty"}
     """
     new_state = state.copy()
 
@@ -151,11 +138,6 @@ def goal_satisfied(state, goal):
     
     Returns:
         bool: True if all goal fluents are in state
-    
-    Example:
-        state = {"On(A,B)", "OnTable(B)", "Clear(A)"}
-        goal = {"On(A,B)"}
-        goal_satisfied(state, goal)  # Returns True
     """
     return goal.issubset(state)
 
@@ -169,33 +151,8 @@ def get_applicable_actions(state, actions):
     
     Returns:
         list: Actions whose preconditions are satisfied
-    
-    Example:
-        # If state has ArmEmpty, Clear(A), OnTable(A), Clear(B), OnTable(B)
-        # Then Pick-up(A) and Pick-up(B) are applicable
     """
     return [a for a in actions if is_applicable(state, a)]
-
-def goal_count_heuristic(state, goal):
-    """
-    Estimate distance to goal by counting unsatisfied goal facts.
-    
-    Args:
-        state: Current state (set of fluents)
-        goal: Goal condition (set of fluents)
-    
-    Returns:
-        int: Number of goal facts NOT in the current state
-    
-    Example:
-        state = {"On(A,B)", "OnTable(B)"}
-        goal = {"On(A,B)", "On(B,C)", "OnTable(C)"}
-        # On(A,B) is satisfied, but On(B,C) and OnTable(C) are not
-        # Heuristic value = 2
-    """
-    return len(goal - state)
-
-import re
 
 def match_entity(s): 
     match s: 
@@ -208,19 +165,23 @@ def match_entity(s):
         case 'FuelCell': 
             entity = '🔋'
         case 'Crew': 
-            entity = '👩‍✈️'
+            entity = '👷‍♂️'
         case _: 
             raise ValueError(f"No entity mapping for {entity} defined!")
 
     return entity 
 
-def render_state(state): 
+rendered = False 
+
+def render_state(state, inplace=True): 
     """
     Helper to visualize the current state
 
     Args: 
         state: 0 or more fluents (as a list) to be rendered
     """
+    global rendered
+
     on = {
         'Earth':[],
         'LaunchVehicle':[],
@@ -233,6 +194,9 @@ def render_state(state):
         'Moon': []
     }
 
+    if inplace: 
+        prepare_render() 
+    
     for s in state: 
         m = re.match(r"On\((\w+),(\w+)\)", s)
         if m: 
@@ -243,18 +207,30 @@ def render_state(state):
         if m: 
             orbit[m[1]].append(match_entity(m[2]))
             continue 
-    
-    print("==[ On ]===")
+
+    print(">>") 
     for location, entities in on.items(): 
         glyphs = ''.join([e for e in entities])
-        print(f"\t{location}: {glyphs}")
-    
-    print("==[ Orbit ]===")
+        print(f" On {location}: {glyphs}")
+
     for location, entities in orbit.items(): 
         glyphs = ''.join([e for e in entities])
-        print(f"\t{location}: {glyphs}")
+        print(f" Orbiting {location}: {glyphs}")
 
-def forward_search(initial_state, goal, actions, log=False, glyphs=True):
+    rendered = True
+
+def prepare_render():
+    """
+    Wipe a prior render if necessary
+    """
+    global rendered 
+    if rendered: 
+        time.sleep(0.3)
+        for i in range(0,8):
+            sys.stdout.write("\033[F")   # move cursor up one line (to column 0)
+            sys.stdout.write("\033[K")   # clear line
+
+def forward_search(initial_state, goal, actions, log=False, animate=False):
     """
     Find a plan using BFS.
     
@@ -267,20 +243,6 @@ def forward_search(initial_state, goal, actions, log=False, glyphs=True):
         tuple: (plan, explored_count)
                - plan: List of action names, or None if no plan exists
                - explored_count: Number of states explored
-    
-    Algorithm:
-        1. Initialize queue with (initial_state, empty_plan)
-        2. Initialize visited set with initial_state
-        3. While queue not empty:
-           a. Dequeue (current_state, current_plan)
-           b. If goal satisfied: return plan
-           c. For each applicable action:
-              - Compute successor state
-              - If not visited: add to queue and visited
-        4. Return None (no plan found)
-    
-    IMPORTANT: Convert states to frozenset() before adding to visited set
-               (regular sets cannot be added to sets or used as dict keys)
     """
     explored = 0
     
@@ -304,21 +266,22 @@ def forward_search(initial_state, goal, actions, log=False, glyphs=True):
     while queue != []:         
         state, plan = queue.pop(0) 
         explored += 1
-        if glyphs: 
-            render_state(state)
-        
-        if log: 
-            print(f"@ {state}")
         
         if goal_satisfied(state, goal): 
             return plan, explored 
         
+        if animate: 
+            render_state(state)
+        
+        if log: 
+            print(f"@ {state}")
+
         applicable_actions = get_applicable_actions(state, actions)
         for action in applicable_actions: 
             
             if log: 
                 print(f"--> {action['name']}\n   == {action['preconditions']}\n    + {action['add_list']}\n    - {action['delete_list']})")
-                
+
             reachable_state = apply_action(state, action)
             
             if not frozenset(reachable_state) in visited: 
@@ -328,38 +291,38 @@ def forward_search(initial_state, goal, actions, log=False, glyphs=True):
 
     return None, explored  # No plan found
 
-def heuristic_search(initial_state, goal, actions):
+def goal_count_heuristic(state, goal):
+    """
+    Estimate distance to goal by counting unsatisfied goal facts.
+    
+    Args:
+        state: Current state (set of fluents)
+        goal: Goal condition (set of fluents)
+    
+    Returns:
+        int: Number of goal facts NOT in the current state
+    """
+    return len(goal - state)
+
+def heuristic_search(initial_state, goal, hint, actions, log=False, animate=True):
     """
     Find a plan using A*-like search with goal-count heuristic.
     
     Args:
         initial_state: Starting state (set of fluents)
         goal: Goal condition (set of fluents)
+        hint: State we should preferentially drift toward as part of our heuristic
         actions: List of all possible action dictionaries
     
     Returns:
         tuple: (plan, explored_count)
-    
-    Algorithm:
-        1. Initialize priority queue with (f, counter, g, state, plan)
-           where f = g + h, g = 0, h = heuristic(initial_state)
-        2. Initialize visited set
-        3. While queue not empty:
-           a. Pop state with lowest f value
-           b. Skip if already visited (we might add duplicates)
-           c. Mark as visited, increment explored
-           d. If goal satisfied: return plan
-           e. For each applicable action:
-              - Compute successor state
-              - If not visited: compute f = g+1 + h(successor), add to queue
-        4. Return None if no plan found
     
     Note: We use a counter as tie-breaker since sets aren't comparable.
     """
     explored = 0
     counter = 0  # Tie-breaker for priority queue
     
-    h_initial = goal_count_heuristic(initial_state, goal)
+    h_initial = goal_count_heuristic(initial_state, hint)
     
     # Priority queue: (f_score, counter, g_score, state, plan)
     # counter is used to break ties (avoids comparing states directly)
@@ -389,7 +352,6 @@ def heuristic_search(initial_state, goal, actions):
     #        - new_f = (g + 1) + h
     #        - heapq.heappush(pq, (new_f, counter, g+1, new_state, plan + [action['name']]))
     #        - counter += 1
-    
     while len(pq) > 0: 
         
         # The total cost for the states in the queue is used by the heap to sort internally, the 
@@ -399,15 +361,24 @@ def heuristic_search(initial_state, goal, actions):
         state = frozenset(state)
         if state in visited: 
             continue 
-        
+
         visited.add(state)
         explored += 1
 
         if goal_satisfied(state, goal): 
             return (plan, explored)
         
+        if animate: 
+            render_state(state)
+        
+        if log: 
+            print(f"@ {list(state)}")
+
         applicable_actions = get_applicable_actions(state, actions)
         for action in applicable_actions: 
+            if log: 
+                print(f"--> {action['name']}\n   == {action['preconditions']}\n    + {action['add_list']}\n    - {action['delete_list']})")
+
             reachable_state = apply_action(state, action) 
             if not frozenset(reachable_state) in visited: 
                 h = goal_count_heuristic(reachable_state, goal)
@@ -419,16 +390,36 @@ def heuristic_search(initial_state, goal, actions):
 
 # Main 
 def main(): 
+    """
+    CLI tool implementation which accepts a few flags and runs the lunar mission planner
+    """
     state = {"On(Earth,LaunchVehicle)", "Empty(LaunchVehicle)", "On(Earth,Spacecraft)", "On(Earth,Lander)", "On(Earth,Crew)", "Orbit(Earth,FuelCell)"}
     goal = {"On(Moon,Lander)", "On(Lander,Crew)"}
 
-    #TODO: the search ends prematurely, must have a sequence screwed up somewhere
-    plan, explored = forward_search(state, goal, actions)
-    print(f"Forward search explored {explored} states, optimal plan: ", plan)
+    parser = argparse.ArgumentParser(description="Toy lunar mission planner")
+    parser.add_argument("--heuristic", action="store_true", help="Enable heuristic support for planning")
+    parser.add_argument("--animate", action="store_true", help="Animate the planner states")
+    parser.add_argument("--log", action="store_true", help="Log the planner states")
 
-    #TODO: think about what heuristic would be useful but not overestimate -- shortest path (i think)
-    plan, explored = heuristic_search(state, goal, actions)
-    print(f"Heuristic search explored {explored} states, optimal plan: ", plan)
+    args = parser.parse_args() 
+
+    if not args.heuristic: 
+        print("Initiating lunar mission planning with breadth-first search...")
+        plan, explored = forward_search(state, goal, actions, log=args.log, animate=args.animate)
+    else: 
+        print("Iniating lunar mission planning with heuristic-supported A*-like search...")
+        hint = {"Orbit(Earth,Spacecraft)", "Orbit(Earth,Crew)", "Orbit(Earth,Lander)"}
+        plan, explored = heuristic_search(state, goal, hint, actions,log=args.log, animate=args.animate)
+        
+    print(f"\nSearch explored {explored} states.")
+    if plan: 
+        print(f"Discovered path to goal (length of {len(plan)}):")
+        for i, step in enumerate(plan): 
+            print(f" {i}. {step}")
+    else: 
+        print("No path to goal found!")
+    
+    print()
 
 if __name__ == "__main__":
     main()
