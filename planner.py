@@ -195,7 +195,66 @@ def goal_count_heuristic(state, goal):
     """
     return len(goal - state)
 
-def forward_search(initial_state, goal, actions):
+import re
+
+def match_entity(s): 
+    match s: 
+        case 'LaunchVehicle':
+            entity ='🚀'
+        case 'Spacecraft':
+            entity = '🛸'
+        case 'Lander': 
+            entity = '🪂'
+        case 'FuelCell': 
+            entity = '🔋'
+        case 'Crew': 
+            entity = '👩‍✈️'
+        case _: 
+            raise ValueError(f"No entity mapping for {entity} defined!")
+
+    return entity 
+
+def render_state(state): 
+    """
+    Helper to visualize the current state
+
+    Args: 
+        state: 0 or more fluents (as a list) to be rendered
+    """
+    on = {
+        'Earth':[],
+        'LaunchVehicle':[],
+        'Spacecraft':[], 
+        'Lander':[],
+        'Moon': []
+    }
+    orbit = {
+        'Earth':[],
+        'Moon': []
+    }
+
+    for s in state: 
+        m = re.match(r"On\((\w+),(\w+)\)", s)
+        if m: 
+            on[m[1]].append(match_entity(m[2]))
+            continue 
+
+        m = re.match(r"Orbit\((\w+),(\w+)\)", s)
+        if m: 
+            orbit[m[1]].append(match_entity(m[2]))
+            continue 
+    
+    print("==[ On ]===")
+    for location, entities in on.items(): 
+        glyphs = ''.join([e for e in entities])
+        print(f"\t{location}: {glyphs}")
+    
+    print("==[ Orbit ]===")
+    for location, entities in orbit.items(): 
+        glyphs = ''.join([e for e in entities])
+        print(f"\t{location}: {glyphs}")
+
+def forward_search(initial_state, goal, actions, log=False, glyphs=True):
     """
     Find a plan using BFS.
     
@@ -245,14 +304,21 @@ def forward_search(initial_state, goal, actions):
     while queue != []:         
         state, plan = queue.pop(0) 
         explored += 1
-        print(f"@ {state}")
+        if glyphs: 
+            render_state(state)
+        
+        if log: 
+            print(f"@ {state}")
         
         if goal_satisfied(state, goal): 
             return plan, explored 
         
         applicable_actions = get_applicable_actions(state, actions)
         for action in applicable_actions: 
-            print(f"--> {action['name']}\n   == {action['preconditions']}\n    + {action['add_list']}\n    - {action['delete_list']})")
+            
+            if log: 
+                print(f"--> {action['name']}\n   == {action['preconditions']}\n    + {action['add_list']}\n    - {action['delete_list']})")
+                
             reachable_state = apply_action(state, action)
             
             if not frozenset(reachable_state) in visited: 
@@ -356,9 +422,11 @@ def main():
     state = {"On(Earth,LaunchVehicle)", "Empty(LaunchVehicle)", "On(Earth,Spacecraft)", "On(Earth,Lander)", "On(Earth,Crew)", "Orbit(Earth,FuelCell)"}
     goal = {"On(Moon,Lander)", "On(Lander,Crew)"}
 
+    #TODO: the search ends prematurely, must have a sequence screwed up somewhere
     plan, explored = forward_search(state, goal, actions)
     print(f"Forward search explored {explored} states, optimal plan: ", plan)
 
+    #TODO: think about what heuristic would be useful but not overestimate -- shortest path (i think)
     plan, explored = heuristic_search(state, goal, actions)
     print(f"Heuristic search explored {explored} states, optimal plan: ", plan)
 
